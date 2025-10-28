@@ -1,0 +1,117 @@
+#APPLICATION NAME
+spring:
+  jpa:
+    properties:
+      hibernate:
+        globally_quoted_identifiers: true
+    hibernate:
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+  main:
+    allow-bean-definition-overriding: true
+    web-application-type: reactive
+  application:
+    name: GATEWAY_WMS
+    version: 1.0.0
+  banner:
+    location: classpath:/banner-text.txt
+  dataSource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            ssl:
+              use-insecure-trust-manager: true
+            connect-timeout: 3000
+            response-timeout: 40s
+            pool:
+              type: fixed
+              max-connections: 100
+              acquire-timeout: 1000
+              max-idle-time: 60s
+            max-header-size: 2564004
+            max-initial-line-length: 4096
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins:
+                  - 'http://localhost:3000'
+                allowedMethods:
+                  - 'GET'
+                  - 'POST'
+                  - 'PUT'
+                  - 'DELETE'
+                  - 'OPTIONS'
+                allowedHeaders:
+                  - 'Content-Type'
+                  - 'Authorization'
+                allowCredentials: true
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          routes:
+            # [ REST API CUSTOMER SERVICE ROUTE ]
+            - id: rest-api-customer-service
+              uri: ${REST_API_CUSTOMER_SERVICE}:${REST_API_CUSTOMER_SERVICE_PORT}
+              predicates:
+                - Path=/v1/auth/**,/v1/user/**,/v1/kyc/**,/v1/kyc-status
+            # [ REST API CRP SERVICE ROUTE ]
+            - id: rest-api-crp-service
+              uri: ${REST_API_CRP_SERVICE}:${REST_API_CRP_SERVICE_PORT}
+              predicates:
+                - Path=/v1/crp/**
+            # [ REST API GOAL SERVICE ROUTE ]
+            - id: rest-api-goal-service
+              uri: ${REST_API_GOAL_SERVICE}:${REST_API_GOAL_SERVICE_PORT}
+              predicates:
+                - Path=/v1/goal/**
+            # [ REST API TRANSACTION SERVICE ROUTE ]
+            - id: rest-api-transaction-service
+              uri: ${REST_API_TRANSACTION_SERVICE}:${REST_API_TRANSACTION_SERVICE_PORT}
+              predicates:
+                - Path=/v1/transaction/**
+            # [ REST API DASHBOARD SERVICE ROUTE ]
+            - id: rest-api-dashboard-service
+              uri: ${REST_API_DASHBOARD_SERVICE}:${REST_API_DASHBOARD_SERVICE_PORT}
+              predicates:
+                - Path=/v1/dashboard/**
+    compatibility-verifier:
+      enabled: false
+  messages:
+    basename: messages
+    encoding: UTF-8
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    org.springframework.cloud.gateway: WARN
+    reactor.netty: WARN
+    org.springframework.web: INFO
+    org.springframework.security: DEBUG
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+#springdoc:
+#  api-docs.enabled: true
+#  swagger-ui.enabled: true
+
+service:
+  rest-api-customer-service:
+    url: ${REST_API_CUSTOMER_SERVICE}:${REST_API_CUSTOMER_SERVICE_PORT}
+  rest-api-crp-service:
+    url: ${REST_API_CRP_SERVICE}:${REST_API_CRP_SERVICE_PORT}
+  rest-api-goal-service:
+    url: ${REST_API_GOAL_SERVICE}:${REST_API_GOAL_SERVICE_PORT}
+  rest-api-transaction-service:
+    url: ${REST_API_TRANSACTION_SERVICE}:${REST_API_TRANSACTION_SERVICE_PORT}
+  rest-api-dashboard-service:
+    url: ${REST_API_DASHBOARD_SERVICE}:${REST_API_DASHBOARD_SERVICE_PORT}
+
+server:
+  port: 8080
